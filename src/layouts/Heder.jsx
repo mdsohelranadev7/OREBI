@@ -4,14 +4,16 @@ import Image from '../components/Image'
 import logo from '../assets/Logo.png'
 import { Link, useLocation } from 'react-router-dom'
 import Bars from '../components/Bars'
-import { Search, Menu, X } from 'lucide-react'
+import { Menu, X } from 'lucide-react'
 import Usermanu from '../components/Usermanu'
 import Cartmanu from '../components/Cartmanu'
+import ProductSearch from '../components/ProductSearch'
 
 const Heder = () => {
     const [bars, setBars] = useState(false)
     const [mobileNavOpen, setMobileNavOpen] = useState(false)
-    const manuref = useRef(null)
+    const desktopMenuRef = useRef(null)
+    const mobileMenuRef = useRef(null)
     const mobileNavRef = useRef(null)
     const location = useLocation()
 
@@ -23,7 +25,9 @@ const Heder = () => {
     // Close category dropdown on outside click
     useEffect(() => {
         function handleOut(s) {
-            if (manuref.current && !manuref.current.contains(s.target)) {
+            const insideDesktop = desktopMenuRef.current && desktopMenuRef.current.contains(s.target)
+            const insideMobile = mobileMenuRef.current && mobileMenuRef.current.contains(s.target)
+            if (!insideDesktop && !insideMobile) {
                 setBars(false)
             }
             if (mobileNavRef.current && !mobileNavRef.current.contains(s.target)) {
@@ -142,7 +146,7 @@ const Heder = () => {
                     {/* Desktop Layout (md and up) */}
                     <div className="hidden md:flex items-center justify-between gap-4">
                         {/* Shop by Category */}
-                        <div ref={manuref} className="relative shrink-0">
+                        <div ref={desktopMenuRef} className="relative shrink-0">
                             <button
                                 onClick={handleShow}
                                 className="flex items-center gap-x-2 text-xs lg:text-sm font-medium text-primary hover:font-bold cursor-pointer"
@@ -190,13 +194,8 @@ const Heder = () => {
                         </div>
 
                         {/* Search Bar - Responsive width */}
-                        <div className="flex-1 max-w-xl mx-4 relative">
-                            <input
-                                className="w-full border border-gray-300 rounded px-4 py-2.5 text-xs lg:text-sm outline-none focus:border-primary focus:shadow-xs transition-all pr-10 bg-white"
-                                type="text"
-                                placeholder="Search Products..."
-                            />
-                            <Search size={18} className="absolute top-1/2 right-3 -translate-y-1/2 text-gry pointer-events-none" />
+                        <div className="flex-1 max-w-xl mx-4">
+                            <ProductSearch />
                         </div>
 
                         {/* User & Cart Icons */}
@@ -210,7 +209,7 @@ const Heder = () => {
                     <div className="md:hidden flex flex-col gap-3">
                         <div className="flex items-center justify-between">
                             {/* Shop by Category */}
-                            <div ref={manuref} className="relative">
+                            <div ref={mobileMenuRef} className="relative">
                                 <button
                                     onClick={handleShow}
                                     className="flex items-center gap-x-2 text-xs font-semibold text-primary cursor-pointer p-1"
@@ -260,13 +259,8 @@ const Heder = () => {
                         </div>
 
                         {/* Search Bar - Full Width on Mobile */}
-                        <div className="relative w-full">
-                            <input
-                                className="w-full border border-gray-300 rounded px-3.5 py-2 text-xs outline-none focus:border-primary pr-9 bg-white"
-                                type="text"
-                                placeholder="Search Products..."
-                            />
-                            <Search size={16} className="absolute top-1/2 right-3 -translate-y-1/2 text-gry pointer-events-none" />
+                        <div className="w-full">
+                            <ProductSearch compact />
                         </div>
                     </div>
                 </Container>

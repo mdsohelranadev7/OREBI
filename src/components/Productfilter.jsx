@@ -1,6 +1,5 @@
 import React, { useEffect, useState, useMemo } from 'react'
-import axios from 'axios'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useDispatch } from 'react-redux'
 import Container from './Container'
 import Shopbycatagory from './Shopbycatagory'
@@ -13,6 +12,7 @@ import windowbar from '../assets/windowbar.png'
 import bartwo from '../assets/bar2.png'
 import Carticon from './Carticon'
 import { addToCart } from '../features/cart/cartSlice'
+import { fetchAllProducts, filterProductsByQuery } from '../services/productService'
 import { Filter, X, ShoppingCart, Star, Check } from 'lucide-react'
 
 // Default fallback products in case API is loading or offline
@@ -29,6 +29,9 @@ const fallbackProducts = [
 
 const Productfilter = () => {
     const dispatch = useDispatch()
+    const [searchParams, setSearchParams] = useSearchParams()
+    const urlSearchQuery = searchParams.get('search') || ''
+
     const [prdt, setprdt] = useState(fallbackProducts)
     const [loading, setLoading] = useState(true)
     const [sortType, setSortType] = useState('featured')
@@ -38,14 +41,14 @@ const Productfilter = () => {
     const [sidebarVisible, setSidebarVisible] = useState(false)
     const [addedId, setAddedId] = useState(null)
 
-    // Fetch products
+    // Fetch full product catalog
     useEffect(() => {
         let isMounted = true
         async function getprdt() {
             try {
-                const response = await axios.get('https://dummyjson.com/products?limit=100')
-                if (isMounted && response.data && response.data.products && response.data.products.length > 0) {
-                    setprdt(response.data.products)
+                const products = await fetchAllProducts()
+                if (isMounted && products && products.length > 0) {
+                    setprdt(products)
                 }
             } catch (err) {
                 console.log('Using default product catalog', err.message)
@@ -56,6 +59,11 @@ const Productfilter = () => {
         getprdt()
         return () => { isMounted = false }
     }, [])
+
+    // Reset page when search query changes
+    useEffect(() => {
+        setPage(1)
+    }, [urlSearchQuery])
 
     // Extract dynamic categories with product counts
     const categoriesList = useMemo(() => {
@@ -75,13 +83,26 @@ const Productfilter = () => {
             }))
     }, [prdt])
 
-    // Filter by category
+    // Filter by category and URL search query
     const filteredProducts = useMemo(() => {
-        if (selectedCategory === 'all') return prdt
-        return prdt.filter(
-            (item) => item.category && item.category.toLowerCase() === selectedCategory.toLowerCase()
-        )
-    }, [prdt, selectedCategory])
+        let list = prdt
+        if (selectedCategory !== 'all') {
+            list = list.filter(
+                (item) => item.category && item.category.toLowerCase() === selectedCategory.toLowerCase()
+            )
+        }
+        if (urlSearchQuery.trim()) {
+            list = filterProductsByQuery(list, urlSearchQuery)
+        }
+        return list
+    }, [prdt, selectedCategory, urlSearchQuery])
+
+    const handleClearSearch = () => {
+        const next = new URLSearchParams(searchParams)
+        next.delete('search')
+        setSearchParams(next)
+        setPage(1)
+    }
 
     // Sort products
     const sorted = useMemo(() => {
@@ -171,7 +192,7 @@ const Productfilter = () => {
                 <div className="w-full lg:w-[76%] min-w-0">
                     {/* Controls Bar: Sort, View, Active Filter */}
                     <div className="bg-white border border-gray-200 rounded-xl p-4 mb-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                        <div className="flex items-center gap-3">
+                        <div className="flex flex-wrap items-center gap-3">
                             <div className="hidden sm:flex items-center gap-2">
                                 <Image srcimg={windowbar} className="opacity-70 hover:opacity-100 cursor-pointer" />
                                 <Image srcimg={bartwo} className="opacity-70 hover:opacity-100 cursor-pointer" />
@@ -185,6 +206,19 @@ const Productfilter = () => {
                                     <button
                                         onClick={() => handleCategoryChange('all')}
                                         className="hover:text-red-300 cursor-pointer"
+                                        aria-label="Clear category filter"
+                                    >
+                                        <X size={12} />
+                                    </button>
+                                </span>
+                            )}
+                            {urlSearchQuery.trim() && (
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-gray-100 text-primary border border-gray-300">
+                                    Search: &ldquo;{urlSearchQuery}&rdquo;
+                                    <button
+                                        onClick={handleClearSearch}
+                                        className="hover:text-red-600 cursor-pointer"
+                                        aria-label="Clear search filter"
                                     >
                                         <X size={12} />
                                     </button>
@@ -234,17 +268,31 @@ const Productfilter = () => {
 
                     {/* Empty State */}
                     {sorted.length === 0 ? (
-                        <div className="py-20 text-center bg-white border border-dashed border-gray-300 rounded-xl">
-                            <h4 className="text-xl font-bold text-primary mb-2">No products found</h4>
+                        <div className="py-20 text-center bg-white border border-dashed border-gray-300 rounded-xl px-4">
+                            <h4 className="text-xl font-bold text-primary mb-2">No products found.</h4>
                             <p className="text-gry text-sm mb-6">
-                                No products match the category "{selectedCategory}".
+                                {urlSearchQuery.trim()
+                                    ? `No products match "${urlSearchQuery}"${selectedCategory !== 'all' ? ` in "${selectedCategory.replace(/-/g, ' ')}"` : ''}.`
+                                    : `No products match the category "${selectedCategory}".`}
                             </p>
-                            <button
-                                onClick={() => handleCategoryChange('all')}
-                                className="bg-primary text-white text-xs font-bold uppercase tracking-wider py-3 px-8 rounded hover:bg-black transition-colors"
-                            >
-                                Clear Category Filter
-                            </button>
+                            <div className="flex flex-wrap items-center justify-center gap-3">
+                                {urlSearchQuery.trim() && (
+                                    <button
+                                        onClick={handleClearSearch}
+                                        className="bg-primary text-white text-xs font-bold uppercase tracking-wider py-3 px-8 rounded hover:bg-black transition-colors cursor-pointer"
+                                    >
+                                        Clear Search
+                                    </button>
+                                )}
+                                {selectedCategory !== 'all' && (
+                                    <button
+                                        onClick={() => handleCategoryChange('all')}
+                                        className="border border-primary text-primary text-xs font-bold uppercase tracking-wider py-3 px-8 rounded hover:bg-primary hover:text-white transition-colors cursor-pointer"
+                                    >
+                                        Clear Category Filter
+                                    </button>
+                                )}
+                            </div>
                         </div>
                     ) : (
                         /* Products Grid */
