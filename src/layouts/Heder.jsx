@@ -98,6 +98,10 @@ const Heder = () => {
                                 {mobileNavOpen ? <X size={20} /> : <Menu size={20} />}
                             </button>
                         </div>
+
+                        <div className="">
+                            
+                        </div>
                     </div>
 
                     {/* Mobile Navigation Dropdown */}
