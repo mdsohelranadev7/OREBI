@@ -80,11 +80,11 @@ const Heder = () => {
                                         Contact
                                     </Link>
                                 </li>
-                                <li>
+                                {/* <li>
                                     <Link to="/dashboard" className={`hover:font-bold hover:text-primary transition-colors ${location.pathname === '/dashboard' ? 'font-bold text-primary' : ''}`}>
                                         Dashboard
                                     </Link>
-                                </li>
+                                </li> */}
                             </ul>
                         </nav>
 
